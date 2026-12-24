@@ -173,6 +173,15 @@ TRITON_DEFAULT_FP_FUSION=1 pytest -v
 
 See [CHANGELOG.md](CHANGELOG.md) for release history.
 
+## Ecosystem (`deltavram-org`)
+
+| Repository | Role |
+|---|---|
+| [`subbit-runtime`](https://github.com/deltavram-org/subbit-runtime) | Sub-1-bit model compression (`FactorizedBinaryLinear`, `LatentKVCache`) and fused OpenAI Triton GPU inference kernels |
+| [`deltavram`](https://github.com/deltavram-org/deltavram) | Zero-JVM Delta Lake -> VRAM streaming engine, DLPack DataLoader, and unified `train`/`score` CLI |
+| [`subbit-databricks`](https://github.com/deltavram-org/subbit-databricks) | Azure Databricks Auto Loader Medallion ETL, decoupled CPU/GPU Asset Bundle, and PySpark `mapInArrow` conduit |
+
+
 ## License
 
 MIT
