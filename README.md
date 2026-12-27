@@ -87,6 +87,23 @@ flowchart LR
 
 > *Engineering Trade-Offs: Unquantized 151k-vocab FP16 embeddings/LM head account for ~272 MB on `0.5B` and ~466 MB on `1.5B`. At extreme sub-0.5 BPW (`0.45 BPW` on `1.5B`), early outlier blocks (Blocks 2–3) and small calibration budgets (64 sequences) widen the gap between calibration PPL (`106.89`) and held-out test PPL (`586.83`); higher ranks, outlier block guards (`--protect-first`), or 3B–8B models with QAT are required for fluent open-ended generation.*
 
+### 4. 5-Method Kernel Pareto & Honest 0.5B Accuracy Trade-Off (RTX 3050 4 GB)
+
+All 19/19 Triton kernel parity tests pass (`test_triton_matches_reference`, split-K, CUDA Graphs, offload), achieving up to **4.91×** decode speedup over FP16 on 70B-sized MLP layers (`8192 -> 28672`).
+
+![5-Method Pareto RTX 3050](assets/pareto_rtx3050.png)
+
+**Apples-to-Apples Real-Model Check (`Qwen/Qwen2.5-0.5B-Instruct`, `Salesforce/wikitext` `wikitext-2-raw-v1` test split, 8,192 tokens):**
+
+| Method | Decoder Linear Size (BPW) | Peak VRAM | WikiText-2 PPL (↓) | Decode Speed | Coherence |
+|---|---:|---:|---:|---:|---|
+| **FP16 Baseline** | 682.6 MB (16.0 BPW) | 960.8 MB | **22.44** | **31.75 tok/s** | Fluent |
+| **8-bit INT8** (`bitsandbytes`) | ~341 MB (8.0 BPW) | 612.9 MB | **22.45** (+0.01) | 6.47 tok/s | Fluent |
+| **4-bit NF4** (`bitsandbytes`) | ~171 MB (4.0 BPW) | 447.0 MB | **25.02** (+2.58) | 22.03 tok/s | Fluent |
+| **`subbit-runtime` (`littlebit`, r=512, PTQ)** | **32.5 MB (0.76 BPW)** | **334.7 MB** | **468.10** | 18.50 tok/s | Collapsed |
+
+> **Engineering Takeaway:** On a 0.5B model with zero protected outlier blocks (`--protect-first 0 --protect-last 0`), single-path 0.76 BPW PTQ over 16k calibration tokens shrinks decoder weights **21×** but collapses coherence (Block 22 spiked to 175.2% init error). Use **FP16 / 4-bit NF4** for production 0.5B–3B serving; use `subbit-runtime` for **Triton kernel R&D**, **7B–70B+ layer benchmarking**, or as a fast GPU inference backend for QAT-trained sub-1-bit checkpoints.
+
 ## Installation
 
 Requires Linux (or WSL2 Ubuntu) with a CUDA-capable GPU and PyTorch + Triton.
