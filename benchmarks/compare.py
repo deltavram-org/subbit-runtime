@@ -103,6 +103,19 @@ def bench_layer_comparisons(telemetry_dir: str | None, run_id: str) -> None:
         gc.collect()
         torch.cuda.empty_cache()
 
+        # Baseline 1b: 8-bit INT8 (optional bitsandbytes)
+        if HAS_BNB:
+            int8 = bnb.nn.Linear8bitLt(
+                k, n, bias=False, has_fp16_weights=False
+            ).to("cuda")
+            int8_ms = triton.testing.do_bench(lambda: int8(x_2d), warmup=40, rep=150)
+            int8_mb = int8.weight.nbytes / 1024**2
+            int8_w = measure_power_watts(lambda: int8(x_2d))
+            _record_and_print("8-bit INT8", (int8.weight.nbytes * 8) / (k * n), int8_mb, int8_ms, int8_w, None)
+            del int8
+            gc.collect()
+            torch.cuda.empty_cache()
+
         # Baseline 2: 4-bit NF4 (optional bitsandbytes)
         if HAS_BNB:
             nf4 = bnb.nn.Linear4bit(
